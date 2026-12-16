@@ -2,7 +2,7 @@ import math
 import random
 import time
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, Response
 from flask_socketio import SocketIO, emit, join_room, leave_room
 
 from game import Game
