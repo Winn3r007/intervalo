@@ -86,6 +86,26 @@ def player_number(room, sid):
 def index():
     return render_template("index.html")
 
+@app.route("/robots.txt")
+def robots():
+    content = """User-agent: *
+Allow: /
+
+Sitemap: https://intervalo.enzonic.dev/sitemap.xml
+"""
+    return Response(content, mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    content = """<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+        <loc>https://intervalo.enzonic.dev/</loc>
+    </url>
+</urlset>
+"""
+    return Response(content, mimetype="application/xml")
 
 def emit_round_timeout(room_code, round_id):
     socketio.sleep(rooms.get(room_code, {}).get("game", Game()).timer_seconds or 0)
