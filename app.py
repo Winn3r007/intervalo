@@ -1,5 +1,7 @@
 import math
+import os
 import random
+import secrets
 import time
 
 from flask import Flask, render_template, request, Response
@@ -9,9 +11,12 @@ from game import Game
 
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "1a100-secret-key"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("Defina a variável de ambiente SECRET_KEY antes de iniciar o servidor.")
 
-socketio = SocketIO(app, cors_allowed_origins="*")
+# Same-origin por padrão; não liberar conexões cross-origin indiscriminadamente.
+socketio = SocketIO(app)
 
 
 rooms = {}
@@ -189,6 +194,10 @@ def create_room(data=None):
         "players": {
             1: request.sid,
             2: None
+        },
+        "reconnect_tokens": {
+            1: secrets.token_urlsafe(32),
+            2: None,
         }
     }
 
@@ -198,7 +207,8 @@ def create_room(data=None):
 
     emit("room_created", {
         "room": code,
-        "player": 1
+        "player": 1,
+        "reconnect_token": rooms[code]["reconnect_tokens"][1],
     })
 
     emit(
@@ -253,13 +263,15 @@ def join_existing_room(data):
         return
 
     room["players"][2] = request.sid
+    room["reconnect_tokens"][2] = secrets.token_urlsafe(32)
     player_rooms[request.sid] = code
 
     join_room(code)
 
     emit("room_joined", {
         "room": code,
-        "player": 2
+        "player": 2,
+        "reconnect_token": room["reconnect_tokens"][2],
     })
 
     socketio.emit(
@@ -405,6 +417,10 @@ def submit_clue(data):
         emit("error_message", {
             "message": "A pista não pode estar vazia."
         })
+        return
+
+    if len(word) > 32:
+        emit("error_message", {"message": "A pista deve ter no máximo 32 caracteres."})
         return
 
     if not game.submit_clue(word):
@@ -682,6 +698,12 @@ def rejoin_room(data):
         emit("error_message", {"message": "Não foi possível reconectar à sala."})
         return
 
+    supplied_token = data.get("reconnect_token")
+    expected_token = room["reconnect_tokens"].get(player)
+    if not isinstance(supplied_token, str) or not expected_token or not secrets.compare_digest(supplied_token, expected_token):
+        emit("error_message", {"message": "Credencial de reconexão inválida."})
+        return
+
     room["players"][player] = request.sid
     room["reconnect_deadlines"].pop(player, None)
     player_rooms[request.sid] = room_code
@@ -690,6 +712,7 @@ def rejoin_room(data):
     emit("room_joined", {
         "room": room_code,
         "player": player,
+        "reconnect_token": expected_token,
     })
     socketio.emit(
         "room_state",
