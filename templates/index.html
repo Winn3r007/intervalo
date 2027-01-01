@@ -780,6 +780,31 @@
         let currentState = null;
         let timerInterval = null;
 
+        // Mantém a credencial apenas nesta aba para permitir recarga da página.
+        function saveReconnectSession(room, player, token) {
+            if (room && player && token) {
+                sessionStorage.setItem("intervalo_session", JSON.stringify({ room, player, token }));
+            }
+        }
+
+        function clearReconnectSession() {
+            sessionStorage.removeItem("intervalo_session");
+        }
+
+        function restoreReconnectSession() {
+            try {
+                const saved = JSON.parse(sessionStorage.getItem("intervalo_session") || "null");
+                if (!saved || typeof saved.room !== "string" ||
+                    ![1, 2].includes(saved.player) || typeof saved.token !== "string") {
+                    return null;
+                }
+                return saved;
+            } catch {
+                clearReconnectSession();
+                return null;
+            }
+        }
+
         function createRoom() {
             const mode = document.getElementById("modeSelect").value;
             socket.emit("create_room", { mode: mode });
@@ -795,6 +820,7 @@
 
             myPlayer = null;
             reconnectToken = null;
+            clearReconnectSession();
             currentState = null;
             document.getElementById("lobbyArea").style.display = "block";
             document.getElementById("gameArea").style.display = "none";
@@ -991,6 +1017,7 @@
         socket.on("room_created", data => {
             myPlayer = data.player;
             reconnectToken = data.reconnect_token;
+            saveReconnectSession(data.room, myPlayer, reconnectToken);
             document.getElementById("roomInfo").textContent = "Sala: " + data.room;
             document.getElementById("playerInfo").textContent = "Jogador: " + myPlayer;
             document.getElementById("roomInput").value = data.room;
@@ -1005,8 +1032,15 @@
         });
 
         socket.on("connect", () => {
+            const saved = restoreReconnectSession();
+            if (myPlayer === null && saved) {
+                myPlayer = saved.player;
+                reconnectToken = saved.token;
+                document.getElementById("roomInput").value = saved.room;
+            }
+
             const room = document.getElementById("roomInput").value.trim().toUpperCase();
-            if (myPlayer !== null && room) {
+            if (myPlayer !== null && room && reconnectToken) {
                 socket.emit("rejoin_room", {
                     room: room,
                     player: myPlayer,
