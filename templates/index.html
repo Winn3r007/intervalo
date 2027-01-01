@@ -138,7 +138,7 @@
         }
 
         header {
-            padding: 16px 30px;
+            padding: 10px 30px;
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -222,7 +222,7 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 24px 16px;
+            padding: 12px 16px;
             max-width: 900px;
             margin: 0 auto;
             width: 100%;
@@ -232,7 +232,7 @@
             background: var(--bg-card);
             border: 1px solid var(--gold-border);
             border-radius: 12px;
-            padding: 36px 28px;
+            padding: 18px 24px;
             width: 100%;
             max-width: 520px;
             box-shadow: 0 10px 40px rgba(0,0,0,0.7);
@@ -253,9 +253,9 @@
             display: block;
             width: 100%;
             max-width: 700px;
-            max-height: 300px;
+            max-height: clamp(64px, 14vh, 170px);
             object-fit: contain;
-            margin: 0 auto 10px;
+            margin: 0 auto 6px;
             filter: drop-shadow(0 0 15px var(--gold-glow));
         }
 
@@ -263,8 +263,8 @@
             color: var(--text-muted);
             font-size: 0.9rem;
             font-weight: 600;
-            line-height: 1.5;
-            margin-bottom: 24px;
+            line-height: 1.45;
+            margin-bottom: 10px;
         }
 
         .seo-content {
@@ -287,24 +287,23 @@
         @media (max-width: 600px) { .seo-content { padding: 20px 16px; margin-top: 22px; } }
 
         .modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-        .mode { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-muted); font-family: var(--font-body); cursor: pointer; transition: var(--transition); }
-        .mode i { font-size: 1.1rem; }
-        .mode strong { font-size: 0.72rem; line-height: 1.2; }
-        .mode small { font-size: 0.62rem; line-height: 1.35; overflow-wrap: anywhere; }
+        .mode { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 2px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-muted); font-family: var(--font-body); cursor: pointer; transition: var(--transition); }
+        .mode i { font-size: 1rem; }
+        .mode strong { font-size: 0.68rem; line-height: 1.2; }
+        .mode small { font-size: 0.62rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
         @media (max-width: 600px) {
             .modes { gap: 4px; }
-            .mode { padding: 8px 2px; gap: 4px; }
-            .mode i { font-size: 1rem; }
             .mode strong { font-size: 0.65rem; }
             .mode small { font-size: 0.56rem; }
         }
+        @media (max-width: 359px) { .mode small { font-size: 0.48rem; } }
         .mode[aria-checked="true"] { background: var(--gold-primary); border-color: var(--gold-light); color: #000; }
         .mode:focus-visible, .shuffle:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
         .shuffle { display: block; margin: 10px 0 0 auto; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--gold-border); background: var(--bg-card); color: var(--gold-primary); font-size: 1.1rem; cursor: pointer; }
         .shuffle[hidden] { display: none; }
 
         .form-group {
-            margin-bottom: 16px;
+            margin-bottom: 8px;
             width: 100%;
             text-align: left;
         }
@@ -320,7 +319,7 @@
 
         .input-gold, .select-gold {
             width: 100%;
-            padding: 14px 18px;
+            padding: 10px 14px;
             background: var(--bg-deep);
             border: 1px solid var(--border-subtle);
             border-radius: 8px;
@@ -345,7 +344,7 @@
 
         .btn {
             width: 100%;
-            padding: 14px 20px;
+            padding: 10px 20px;
             border: 1px solid var(--gold-primary);
             background: linear-gradient(135deg, var(--gold-dark) 0%, var(--gold-primary) 100%);
             color: #000;
@@ -391,7 +390,7 @@
             background: transparent;
             border: 1px solid var(--border-subtle);
             color: var(--text-muted);
-            margin-top: 10px;
+            margin-top: 6px;
         }
 
         .btn-tutorial:hover {
@@ -402,7 +401,7 @@
         .divider {
             display: flex;
             align-items: center;
-            margin: 20px 0;
+            margin: 8px 0;
             color: var(--text-muted);
             font-size: 0.75rem;
             letter-spacing: 1px;
@@ -666,6 +665,18 @@
         #discordArea { position: fixed; z-index: 101; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; }
         .discord { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--gold-primary); background: var(--bg-card); color: var(--gold-primary); font-size: 1.4rem; cursor: pointer; }
         #discordToast { padding: 8px 14px; background: var(--bg-card); border: 1px solid var(--gold-border); border-radius: 8px; font-size: 0.85rem; }
+
+        #screenAlert { position: fixed; inset: 0; z-index: 99; pointer-events: none; opacity: 0; background: rgba(212, 175, 55, 0.22); box-shadow: inset 0 0 0 8px var(--gold-primary), inset 0 0 90px 24px rgba(212, 175, 55, 0.75); }
+        #screenAlert.flash { animation: screenFlash 0.75s ease-in-out; }
+        #screenAlert.double { animation-iteration-count: 2; }
+        @keyframes screenFlash { 0%, 100% { opacity: 0; } 45% { opacity: 1; } }
+        .recommend { margin-top: 10px; }
+        .recommend[hidden], #shuffleNotice[hidden] { display: none; }
+        #shuffleNotice { position: fixed; z-index: 102; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: min(92%, 420px); padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--gold-primary); border-radius: 10px; color: var(--gold-light); font-size: 0.85rem; text-align: center; pointer-events: none; }
+        .ad-slot { border-color: var(--gold-border); background: var(--bg-card); color: var(--text-muted); }
+        .seo-content .ad-slot:first-child { margin-top: 0; }
+        .ad-side { display: none; position: absolute; right: calc(100% + 24px); top: 0; width: 160px; height: 100%; max-height: 600px; margin: 0; }
+        @media (min-width: 900px) { .ad-side { display: grid; } }
     </style>
 </head>
 <body>
@@ -705,7 +716,7 @@
         <!-- PAINEL LOBBY / CONEXÃO -->
         <div id="lobbyArea" class="card-panel">
             <img src="/static/banner.png" alt="Intervalo, jogo para duas pessoas" class="main-logo-img">
-            <h1 class="subtitle">Jogo de associação e estratégia para duas pessoas</h1>
+            <h1 class="subtitle">Em dupla, criem pistas e descubram onde cada palavra se encaixa em uma sequência de 1 a 100. Comunicação e sintonia são a chave!</h1>
 
             <div class="form-group" data-view="criar">
                 <label>Modo de Jogo</label>
@@ -714,11 +725,13 @@
                     <button type="button" class="mode" role="radio" data-mode="{{ id }}" aria-checked="{{ 'true' if id == default_mode else 'false' }}" onclick="selectMode(this)">
                         <i class="fa-solid {{ m.icon }}"></i>
                         <strong>{{ m.name }}</strong>
-                        <small>{{ m.timer_seconds ~ 's por rodada' if m.timer_seconds else 'Sem tempo' }}<br>{{ m.lives }} {{ 'vida' if m.lives == 1 else 'vidas' }}<br>{{ m.target ~ ' acertos' if m.target else 'Acertos infinitos' }}</small>
+                        <small>{{ m.timer_seconds ~ 's' if m.timer_seconds else '∞' }}⌚ {{ m.lives }}❤️ {{ m.target or '∞' }}✅</small>
                     </button>
                     {% endfor %}
                 </div>
             </div>
+
+            <div class="ad-slot ad-side" data-view="home" role="complementary" aria-label="Publicidade">Publicidade</div>
 
             <button class="btn" data-view="criar" onclick="createRoom()">
                 <i class="fa-solid fa-plus"></i> Criar Nova Sala
@@ -783,13 +796,16 @@
                 <div id="elementsContainer" style="display: flex; flex-direction: column; gap: 8px;"></div>
             </div>
 
-            <button id="shuffleButton" class="shuffle" type="button" onclick="socket.emit('shuffle_words')" aria-label="Sortear novas palavras" title="Sortear novas palavras" hidden><i class="fa-solid fa-shuffle"></i></button>
+            <button id="shuffleButton" class="shuffle" type="button" onclick="socket.emit('shuffle_words'); document.getElementById('shuffleNotice').hidden = true" aria-label="Sortear novas palavras" title="Sortear novas palavras" hidden><i class="fa-solid fa-shuffle"></i></button>
+
+            <button id="recommendButton" class="btn btn-outline recommend" type="button" onclick="socket.emit('recommend_shuffle')" hidden><i class="fa-solid fa-shuffle"></i> Recomendar shuffle</button>
 
             <div id="status" class="status-message">Aguardando início...</div>
         </div>
     </main>
 
     <section class="seo-content" aria-labelledby="about-title">
+        <div class="ad-slot" role="complementary" aria-label="Publicidade">Publicidade</div>
         <h2 id="about-title">O que é o Intervalo?</h2>
         <p>Intervalo é um jogo de associação e estratégia para duas pessoas. Em cada rodada, um jogador recebe um número secreto e cria uma pista de uma única palavra. O outro jogador interpreta essa pista e decide em que posição ela deve entrar na sequência numérica, do menor para o maior.</p>
         <h3>Modos de jogo</h3>
@@ -799,7 +815,7 @@
             <dd>{{ m.timer_seconds ~ 's por rodada' if m.timer_seconds else 'Sem tempo' }}, {{ m.lives }} {{ 'vida' if m.lives == 1 else 'vidas' }}, {{ m.target ~ ' acertos' if m.target else 'acertos infinitos' }}</dd></div>
             {% endfor %}
         </dl>
-        <div class="ad-slot" role="complementary" aria-label="Publicidade">Espaço reservado para publicidade</div>
+                <div class="ad-slot" role="complementary" aria-label="Publicidade">Publicidade</div>
         <h3>Como jogar</h3>
         <ul>
             <li>Crie uma sala e compartilhe o código com outra pessoa.</li>
@@ -810,6 +826,9 @@
         <h3>Jogue em dupla</h3>
         <p>Intervalo é jogado diretamente no navegador, sem precisar instalar um aplicativo. Convide outra pessoa, compartilhe o código da sala e tentem sincronizar suas interpretações para completar a sequência.</p>
     </section>
+
+    <div id="screenAlert" aria-hidden="true"></div>
+    <div id="shuffleNotice" role="status" hidden><i class="fa-solid fa-shuffle"></i> O jogador 2 recomendou trocar as palavras.</div>
 
     <div id="discordArea">
         <p id="discordToast" role="status" hidden>Em breve!</p>
@@ -1039,7 +1058,10 @@
             document.getElementById("playersInfo").textContent = "Conectados: " + state.players_connected + "/2";
             document.getElementById("phaseInfo").textContent = "Fase: " + state.phase;
             document.getElementById("correctInfo").textContent = state.correct_answers + "/" + (state.target ?? "∞");
-            document.getElementById("shuffleButton").hidden = state.started || state.phase !== "waiting";
+            const locked = state.started || state.phase !== "waiting";
+            document.getElementById("shuffleButton").hidden = locked || myPlayer !== 1;
+            document.getElementById("recommendButton").hidden = locked || myPlayer !== 2;
+            if (locked) document.getElementById("shuffleNotice").hidden = true;
 
             // Atualização de Vidas HUD
             const heartsContainer = document.getElementById("lives-container");
@@ -1076,15 +1098,25 @@
         }
 
         // O servidor informa quanto falta; o cliente só conta a partir disso.
+        function flashScreen(double) {
+            const el = document.getElementById("screenAlert");
+            el.className = "";
+            void el.offsetWidth; // reinicia a animação
+            el.className = double ? "flash double" : "flash";
+        }
+
         function startTimer(ms) {
             clearInterval(timerInterval);
             const end = performance.now() + ms;
             const box = document.getElementById("timerHud");
+            let shown = null;
             const tick = () => {
                 const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
                 document.getElementById("timerValue").textContent = left + "s";
                 const level = left <= 1 ? 5 : left <= 2 ? 4 : left <= 3 ? 3 : left <= 10 ? 2 : left <= 20 ? 1 : 0;
                 if (box.dataset.alert !== String(level)) box.dataset.alert = level;
+                if (left !== shown && [10, 3, 2, 1].includes(left)) flashScreen(left === 10);
+                shown = left;
                 if (!left) clearInterval(timerInterval);
             };
             tick();
@@ -1209,6 +1241,18 @@
             if (code) document.getElementById("roomInput").value = code.toUpperCase();
             resetToLobby(code ? "/entrar" : location.pathname, true);
             if (code) alert(data.message);
+        });
+
+        let noticeTimeout;
+        socket.on("shuffle_recommended", () => {
+            const notice = document.getElementById("shuffleNotice");
+            notice.hidden = false;
+            clearTimeout(noticeTimeout);
+            noticeTimeout = setTimeout(() => notice.hidden = true, 7000);
+        });
+
+        socket.on("recommendation_sent", () => {
+            document.getElementById("status").textContent = "Recomendação enviada ao jogador 1.";
         });
 
         socket.on("room_closed", () => {

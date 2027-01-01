@@ -175,7 +175,7 @@ class MultiplayerTests(unittest.TestCase):
         self.client1.get_received()
         for _ in range(20):
             before = {e["word"] for e in game.elements}
-            self.client2.emit("shuffle_words")
+            self.client1.emit("shuffle_words")
             one = self.events(self.client1, "room_state")[-1]["args"][0]
             two = self.events(self.client2, "room_state")[-1]["args"][0]
             self.assertEqual(one["elements"], two["elements"])
@@ -204,9 +204,24 @@ class MultiplayerTests(unittest.TestCase):
 
     def test_home_order(self):
         page = server.app.test_client().get("/").get_data(as_text=True)
-        marks = ['id="lobbyArea"', 'class="main-logo-img"', 'id="about-title"', 'class="mode-list"', 'class="ad-slot"', 'Jogue em dupla']
+        marks = ['id="lobbyArea"', 'class="main-logo-img"', 'class="ad-slot ad-side"', 'class="ad-slot"', 'id="about-title"', 'class="mode-list"', 'Jogue em dupla']
         positions = [page.index(mark) for mark in marks]
         self.assertEqual(positions, sorted(positions))
+
+    def test_only_host_shuffles_and_guest_recommends(self):
+        created, _ = self.create_and_join()
+        game = server.rooms[created["room"]]["game"]
+        words = [e["word"] for e in game.elements]
+        self.client1.get_received()
+        self.client2.emit("shuffle_words")
+        self.assertTrue(self.events(self.client2, "error_message"))
+        self.client2.emit("recommend_shuffle")
+        self.assertTrue(self.events(self.client1, "shuffle_recommended"))
+        self.assertEqual(words, [e["word"] for e in game.elements])
+        self.client2.emit("recommend_shuffle")
+        self.assertFalse(self.events(self.client1, "shuffle_recommended"))
+        self.client1.emit("recommend_shuffle")
+        self.assertTrue(self.events(self.client1, "error_message"))
 
 
 if __name__ == "__main__":

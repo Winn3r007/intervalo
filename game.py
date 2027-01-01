@@ -20,8 +20,8 @@ class Game:
     DEFAULT_MODE = "padrao"
     MODE_SETTINGS = {
         "livre": {"name": "Livre", "icon": "fa-leaf", "lives": 3, "timer_seconds": None, "target": 10},
-        "padrao": {"name": "Padrão", "icon": "fa-hourglass-half", "lives": 3, "timer_seconds": 60, "target": 10},
-        "relampago": {"name": "Relâmpago", "icon": "fa-bolt", "lives": 1, "timer_seconds": 40, "target": 10},
+        "padrao": {"name": "Clássico", "icon": "fa-hourglass-half", "lives": 3, "timer_seconds": 60, "target": 10},
+        "relampago": {"name": "Hardcore", "icon": "fa-skull", "lives": 1, "timer_seconds": 40, "target": 10},
         "infinito": {"name": "Infinito", "icon": "fa-infinity", "lives": 3, "timer_seconds": 60, "target": None},
     }
 
