@@ -306,11 +306,42 @@ def shuffle_words():
         emit("error_message", {"message": "Você não está em uma sala."})
         return
 
+    if player_number(room, request.sid) != 1:
+        emit("error_message", {"message": "Só o jogador 1 pode trocar as palavras."})
+        return
+
     if not room["game"].shuffle_words():
         emit("error_message", {"message": "A partida já começou."})
         return
 
     socketio.emit("room_state", public_game_state(room), to=room_code)
+
+
+@socketio.on("recommend_shuffle")
+def recommend_shuffle():
+    room_code, room = get_room()
+
+    if room is None or player_number(room, request.sid) != 2:
+        emit("error_message", {"message": "Só o jogador 2 pode recomendar o shuffle."})
+        return
+
+    game = room["game"]
+    if game.phase != "waiting" or len(game.used_numbers) > 3:
+        emit("error_message", {"message": "A partida já começou."})
+        return
+
+    host = room["players"][1]
+    if host is None:
+        emit("error_message", {"message": "O jogador 1 está desconectado."})
+        return
+
+    if time.time() - room.get("recommended_at", 0) < 5:
+        emit("error_message", {"message": "Aguarde alguns segundos para recomendar de novo."})
+        return
+
+    room["recommended_at"] = time.time()
+    socketio.emit("shuffle_recommended", {}, to=host)
+    emit("recommendation_sent", {})
 
 
 @socketio.on("start_round")
