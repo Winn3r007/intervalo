@@ -9,6 +9,7 @@
     <meta name="description" content="Desafie sua percepção no Intervalo! Um jogo de associação e estratégia para duas pessoas. Crie pistas, organize números e vença em dupla.">
     
     <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#08090c">
     <meta name="author" content="Intervalo">
     
     <link rel="canonical" href="https://intervalo.enzonic.dev/">
@@ -31,6 +32,22 @@
     <meta name="twitter:title" content="INTERVALO — Jogo de Associação & Estratégia">
     <meta name="twitter:description" content="Um jogo de associação e estratégia para duas pessoas.">
     <meta name="twitter:image" content="https://intervalo.enzonic.dev/static/opengraph.png">
+    <meta name="twitter:image:alt" content="Intervalo — jogo de associação e estratégia para duas pessoas">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Intervalo",
+      "url": "https://intervalo.enzonic.dev/",
+      "description": "Jogo de associação e estratégia para duas pessoas. Crie pistas, organize números em sequência e jogue em dupla pelo navegador.",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Navegador moderno com JavaScript e conexão à internet",
+      "inLanguage": "pt-BR",
+      "isAccessibleForFree": true
+    }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -783,12 +800,20 @@
         // Mantém a credencial apenas nesta aba para permitir recarga da página.
         function saveReconnectSession(room, player, token) {
             if (room && player && token) {
-                sessionStorage.setItem("intervalo_session", JSON.stringify({ room, player, token }));
+                try {
+                    sessionStorage.setItem("intervalo_session", JSON.stringify({ room, player, token }));
+                } catch (error) {
+                    console.warn("Não foi possível salvar a sessão de reconexão.", error);
+                }
             }
         }
 
         function clearReconnectSession() {
-            sessionStorage.removeItem("intervalo_session");
+            try {
+                sessionStorage.removeItem("intervalo_session");
+            } catch (error) {
+                console.warn("Não foi possível limpar a sessão de reconexão.", error);
+            }
         }
 
         function restoreReconnectSession() {
@@ -1026,6 +1051,7 @@
         socket.on("room_joined", data => {
             myPlayer = data.player;
             reconnectToken = data.reconnect_token;
+            saveReconnectSession(data.room, myPlayer, reconnectToken);
             document.getElementById("roomInfo").textContent = "Sala: " + data.room;
             document.getElementById("playerInfo").textContent = "Jogador: " + myPlayer;
             document.getElementById("roomInput").value = data.room;
