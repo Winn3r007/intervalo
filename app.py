@@ -28,7 +28,7 @@ def generate_room_code():
 
     while True:
         code = "".join(
-            random.choice(characters)
+            secrets.choice(characters)
             for _ in range(4)
         )
 
@@ -620,6 +620,9 @@ def remove_player_from_room(player_sid, preserve_for_reconnect=True):
         elif current_sid is not None:
             other_player_sid = current_sid
 
+    if disconnected_player is None:
+        return
+
     if preserve_for_reconnect:
         deadline = time.time() + 15
         room["reconnect_deadlines"][disconnected_player] = deadline
@@ -683,7 +686,12 @@ def rejoin_room(data):
     room_code = data.get("room", "")
     player = data.get("player")
 
-    if not isinstance(room_code, str) or player not in (1, 2):
+    if (
+        not isinstance(room_code, str)
+        or not isinstance(player, int)
+        or isinstance(player, bool)
+        or player not in (1, 2)
+    ):
         emit("error_message", {"message": "Dados de reconexão inválidos."})
         return
 
