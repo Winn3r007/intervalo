@@ -83,6 +83,19 @@ class MultiplayerTests(unittest.TestCase):
         reconnecting.disconnect()
         attacker.disconnect()
 
+    def test_reconnect_rejects_boolean_player_number(self):
+        created, _ = self.create_and_join()
+        attacker = server.socketio.test_client(server.app)
+        attacker.emit("rejoin_room", {
+            "room": created["room"],
+            "player": True,
+            "reconnect_token": created["reconnect_token"],
+        })
+        errors = self.events(attacker, "error_message")
+        self.assertTrue(errors)
+        self.assertEqual(errors[0]["args"][0]["message"], "Dados de reconexão inválidos.")
+        attacker.disconnect()
+
 
 if __name__ == "__main__":
     unittest.main()
