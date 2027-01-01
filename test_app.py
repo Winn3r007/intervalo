@@ -187,6 +187,27 @@ class MultiplayerTests(unittest.TestCase):
         self.assertTrue(self.events(self.client1, "error_message"))
         self.assertEqual(words, [e["word"] for e in game.elements])
 
+    def test_timer_comes_from_server(self):
+        self.create_and_join()
+        self.client1.emit("start_round")
+        state = self.events(self.client2, "round_started")[0]["args"][0]["state"]
+        self.assertTrue(59000 < state["timer_ms"] <= 60000)
+
+    def test_both_disconnect_and_return(self):
+        created, joined = self.create_and_join()
+        self.client1.disconnect()
+        self.client2.disconnect()
+        for data, number in ((created, 1), (joined, 2)):
+            _, received = self.rejoin(created, data["reconnect_token"], number)
+            self.assertIn("room_joined", [e["name"] for e in received])
+        self.assertTrue(all(server.rooms[created["room"]]["players"].values()))
+
+    def test_home_order(self):
+        page = server.app.test_client().get("/").get_data(as_text=True)
+        marks = ['id="lobbyArea"', 'class="main-logo-img"', 'id="about-title"', 'class="mode-list"', 'class="ad-slot"', 'Jogue em dupla']
+        positions = [page.index(mark) for mark in marks]
+        self.assertEqual(positions, sorted(positions))
+
 
 if __name__ == "__main__":
     unittest.main()

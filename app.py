@@ -55,12 +55,14 @@ def get_room():
 def public_game_state(room):
     game = room["game"]
 
-    timer_seconds = None
+    timer_seconds = timer_ms = None
     if room.get("timer_deadline") is not None and game.phase in ("clue", "guessing"):
         timer_seconds = max(
             0,
             math.ceil(room["timer_deadline"] - time.time())
         )
+
+        timer_ms = max(0, int((room["timer_deadline"] - time.time()) * 1000))
 
     players_connected = sum(
         sid is not None
@@ -78,6 +80,7 @@ def public_game_state(room):
         "target": game.target,
         "started": len(game.used_numbers) > 3,
         "timer_seconds": timer_seconds,
+        "timer_ms": timer_ms,
         "players_connected": players_connected,
         "max_players": 2,
     }

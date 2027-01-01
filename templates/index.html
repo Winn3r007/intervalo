@@ -3,7 +3,7 @@
 <head>
     <meta name="google-site-verification" content="Ffnr99Eqrv6-Y512v_0UxRwnvuk4K6kyz0LvlcDOY8E" />
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Intervalo — Jogo de Associação e Estratégia para 2 Jogadores</title>
 
     <meta name="description" content="Desafie sua percepção no Intervalo! Um jogo de associação e estratégia para duas pessoas. Crie pistas, organize números e vença em dupla.">
@@ -626,6 +626,38 @@
             .card-number { font-size: 1.4rem; width: 50px; }
             .card-word { font-size: 0.95rem; }
         }
+
+        header { position: sticky; top: 0; z-index: 95; gap: 10px; flex-wrap: wrap; padding-top: calc(12px + env(safe-area-inset-top, 0px)); transition: opacity 0.3s; }
+        header.scrolled { opacity: 0.65; }
+        header.scrolled:focus-within { opacity: 1; }
+        html { scroll-padding-top: 130px; }
+        .game-hud { gap: 16px; margin-left: auto; }
+        .hud-item { font-size: 1.15rem; }
+        .hud-item label { font-size: 0.75rem; }
+        .heart { font-size: 1.3rem; }
+        .timer-badge { font-size: 1.8rem; min-width: 3ch; font-variant-numeric: tabular-nums; }
+        #timerHud[data-alert="1"] .timer-badge { color: #ff8c00; }
+        #timerHud[data-alert="2"] .timer-badge { color: #ff6a2b; animation: pulse 1s infinite; }
+        #timerHud:is([data-alert="3"], [data-alert="4"], [data-alert="5"]) .timer-badge { color: var(--danger); }
+        #timerHud[data-alert="3"] .timer-badge { animation: pulse 0.7s infinite; }
+        #timerHud[data-alert="4"] .timer-badge { animation: pulse 0.5s infinite; }
+        #timerHud[data-alert="5"] .timer-badge { animation: pulse 0.3s infinite; text-shadow: 0 0 12px var(--danger); }
+        @media (max-width: 600px) {
+            .game-hud { width: 100%; justify-content: center; gap: 10px; padding: 4px 10px; }
+            .hud-item label { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { .timer-badge { animation: none !important; } }
+
+        .seo-content { max-width: 640px; margin-top: 8px; padding: 0 20px 100px; background: none; border: 0; border-radius: 0; }
+        .seo-content[hidden], #discordArea[hidden], #discordToast[hidden] { display: none; }
+        .seo-content h2, .seo-content h3 { border-top: 1px solid var(--border-subtle); padding-top: 24px; margin-top: 28px; }
+        .mode-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .mode-list dt { color: var(--gold-primary); font-weight: 700; }
+        .mode-list dd { font-size: 0.85rem; line-height: 1.5; }
+        .ad-slot { display: grid; place-items: center; min-height: 100px; margin-top: 28px; border: 1px dashed var(--border-subtle); font-size: 0.75rem; text-align: center; }
+        #discordArea { position: fixed; z-index: 101; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; }
+        .discord { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--gold-primary); background: var(--bg-card); color: var(--gold-primary); font-size: 1.4rem; cursor: pointer; }
+        #discordToast { padding: 8px 14px; background: var(--bg-card); border: 1px solid var(--gold-border); border-radius: 8px; font-size: 0.85rem; }
     </style>
 </head>
 <body>
@@ -664,8 +696,7 @@
     <main>
         <!-- PAINEL LOBBY / CONEXÃO -->
         <div id="lobbyArea" class="card-panel">
-            <img src="/static/banner.png" alt="INTERVALO" class="main-logo-img">
-            <h1 class="subtitle">Jogo de associação e estratégia para duas pessoas</h1>
+                        <h1 class="subtitle">Jogo de associação e estratégia para duas pessoas</h1>
 
             <div class="form-group" data-view="criar">
                 <label>Modo de Jogo</label>
@@ -750,8 +781,17 @@
     </main>
 
     <section class="seo-content" aria-labelledby="about-title">
+        <img src="/static/banner.png" alt="Intervalo, jogo para duas pessoas" class="main-logo-img">
         <h2 id="about-title">O que é o Intervalo?</h2>
         <p>Intervalo é um jogo de associação e estratégia para duas pessoas. Em cada rodada, um jogador recebe um número secreto e cria uma pista de uma única palavra. O outro jogador interpreta essa pista e decide em que posição ela deve entrar na sequência numérica, do menor para o maior.</p>
+        <h3>Modos de jogo</h3>
+        <dl class="mode-list">
+            {% for id, m in modes.items() %}
+            <div><dt><i class="fa-solid {{ m.icon }}"></i> {{ m.name }}</dt>
+            <dd>{{ m.timer_seconds ~ 's por rodada' if m.timer_seconds else 'Sem tempo' }}, {{ m.lives }} {{ 'vida' if m.lives == 1 else 'vidas' }}, {{ m.target ~ ' acertos' if m.target else 'acertos infinitos' }}</dd></div>
+            {% endfor %}
+        </dl>
+        <div class="ad-slot" role="complementary" aria-label="Publicidade">Espaço reservado para publicidade</div>
         <h3>Como jogar</h3>
         <ul>
             <li>Crie uma sala e compartilhe o código com outra pessoa.</li>
@@ -759,11 +799,14 @@
             <li>O parceiro usa a pista para escolher a posição correta na sequência.</li>
             <li>A dupla precisa alcançar a meta de acertos do modo escolhido, evitando perder todas as vidas.</li>
         </ul>
-        <h3>Escolha o desafio</h3>
-        <p>{% for id, m in modes.items() %}{{ m.name }}: {{ m.timer_seconds ~ ' segundos por rodada' if m.timer_seconds else 'sem limite de tempo' }}, {{ m.lives }} {{ 'vida' if m.lives == 1 else 'vidas' }} e {{ m.target ~ ' acertos para vencer' if m.target else 'acertos infinitos' }}. {% endfor %}</p>
         <h3>Jogue em dupla</h3>
         <p>Intervalo é jogado diretamente no navegador, sem precisar instalar um aplicativo. Convide outra pessoa, compartilhe o código da sala e tentem sincronizar suas interpretações para completar a sequência.</p>
     </section>
+
+    <div id="discordArea">
+        <p id="discordToast" role="status" hidden>Em breve!</p>
+        <button type="button" class="discord" aria-label="Discord" onclick="showDiscordToast()"><i class="fa-brands fa-discord"></i></button>
+    </div>
 
     <!-- MODAL FIM DE JOGO -->
     <div id="endGameModal" class="modal-overlay">
@@ -859,6 +902,8 @@
             document.getElementById("gameArea").style.display = "none";
             document.getElementById("hud").style.display = "none";
             document.querySelector(".seo-content").hidden = view !== "home";
+            document.getElementById("discordArea").hidden = view !== "home";
+            avoidOverlap();
             document.getElementById("backButton").hidden = view === "home";
         }
 
@@ -878,6 +923,32 @@
         function selectMode(button) {
             document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-checked", b === button));
         }
+
+        let toastTimeout;
+        function showDiscordToast() {
+            const toast = document.getElementById("discordToast");
+            toast.hidden = false;
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.hidden = true, 2500);
+        }
+
+        window.addEventListener("scroll", () => {
+            document.querySelector("header").classList.toggle("scrolled", window.scrollY > 8);
+        }, { passive: true });
+
+        // O botão do Discord se recolhe enquanto estiver sobre um campo ou botão.
+        function avoidOverlap() {
+            const area = document.getElementById("discordArea");
+            const a = area.querySelector(".discord").getBoundingClientRect();
+            const covering = [...document.querySelectorAll("#lobbyArea button, #lobbyArea input")].some(el => {
+                const r = el.getBoundingClientRect();
+                return r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top;
+            });
+            area.style.visibility = covering ? "hidden" : "";
+        }
+        window.addEventListener("scroll", avoidOverlap, { passive: true });
+        window.addEventListener("resize", avoidOverlap);
+        window.addEventListener("load", avoidOverlap);
 
         function createRoom() {
             socket.emit("create_room", { mode: document.querySelector('.mode[aria-checked="true"]').dataset.mode });
@@ -952,6 +1023,7 @@
             document.getElementById("backButton").hidden = false;
             document.getElementById("hud").style.display = "flex";
             document.querySelector(".seo-content").hidden = true;
+            document.getElementById("discordArea").hidden = true;
 
             document.getElementById("lobbyArea").style.display = "none";
             document.getElementById("gameArea").style.display = "block";
@@ -973,7 +1045,7 @@
 
             if (state.timer_seconds !== null && state.timer_seconds !== undefined && state.phase !== "waiting") {
                 document.getElementById("timerHud").style.display = "flex";
-                startTimer(state.timer_seconds);
+                startTimer(state.timer_ms);
             } else {
                 document.getElementById("timerHud").style.display = "none";
                 clearInterval(timerInterval);
@@ -995,21 +1067,20 @@
             }
         }
 
-        function startTimer(seconds) {
+        // O servidor informa quanto falta; o cliente só conta a partir disso.
+        function startTimer(ms) {
             clearInterval(timerInterval);
-            let timeLeft = seconds;
-            const timerEl = document.getElementById("timerValue");
-            timerEl.textContent = timeLeft + "s";
-
-            timerInterval = setInterval(() => {
-                timeLeft--;
-                if (timeLeft <= 0) {
-                    clearInterval(timerInterval);
-                    timerEl.textContent = "0s";
-                } else {
-                    timerEl.textContent = timeLeft + "s";
-                }
-            }, 1000);
+            const end = performance.now() + ms;
+            const box = document.getElementById("timerHud");
+            const tick = () => {
+                const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+                document.getElementById("timerValue").textContent = left + "s";
+                const level = left <= 1 ? 5 : left <= 2 ? 4 : left <= 3 ? 3 : left <= 10 ? 2 : left <= 20 ? 1 : 0;
+                if (box.dataset.alert !== String(level)) box.dataset.alert = level;
+                if (!left) clearInterval(timerInterval);
+            };
+            tick();
+            timerInterval = setInterval(tick, 200);
         }
 
         function renderElements(elements) {
