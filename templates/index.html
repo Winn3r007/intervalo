@@ -9,6 +9,7 @@
     <meta name="description" content="Desafie sua percepção no Intervalo! Um jogo de associação e estratégia para duas pessoas. Crie pistas, organize números e vença em dupla.">
     
     <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#08090c">
     <meta name="author" content="Intervalo">
     
     <link rel="canonical" href="https://intervalo.enzonic.dev/">
@@ -31,6 +32,22 @@
     <meta name="twitter:title" content="INTERVALO — Jogo de Associação & Estratégia">
     <meta name="twitter:description" content="Um jogo de associação e estratégia para duas pessoas.">
     <meta name="twitter:image" content="https://intervalo.enzonic.dev/static/opengraph.png">
+    <meta name="twitter:image:alt" content="Intervalo — jogo de associação e estratégia para duas pessoas">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Intervalo",
+      "url": "https://intervalo.enzonic.dev/",
+      "description": "Jogo de associação e estratégia para duas pessoas. Crie pistas, organize números em sequência e jogue em dupla pelo navegador.",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Navegador moderno com JavaScript e conexão à internet",
+      "inLanguage": "pt-BR",
+      "isAccessibleForFree": true
+    }
+    </script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -245,8 +262,29 @@
         .subtitle {
             color: var(--text-muted);
             font-size: 0.9rem;
+            font-weight: 600;
+            line-height: 1.5;
             margin-bottom: 24px;
         }
+
+        .seo-content {
+            width: 100%;
+            max-width: 900px;
+            margin: 34px auto 18px;
+            padding: 28px;
+            color: var(--text-muted);
+            background: rgba(17, 20, 28, 0.72);
+            border: 1px solid var(--gold-border);
+            border-radius: 12px;
+            line-height: 1.75;
+        }
+        .seo-content h2, .seo-content h3 { color: var(--gold-light); font-family: var(--font-title); margin-bottom: 10px; }
+        .seo-content h2 { font-size: 1.35rem; }
+        .seo-content h3 { font-size: 1rem; margin-top: 20px; }
+        .seo-content p + p { margin-top: 10px; }
+        .seo-content ul { padding-left: 22px; margin-top: 8px; }
+        .seo-content li + li { margin-top: 5px; }
+        @media (max-width: 600px) { .seo-content { padding: 20px 16px; margin-top: 22px; } }
 
         .form-group {
             margin-bottom: 16px;
@@ -614,7 +652,7 @@
         <!-- PAINEL LOBBY / CONEXÃO -->
         <div id="lobbyArea" class="card-panel">
             <img src="/static/banner.png" alt="INTERVALO" class="main-logo-img">
-            <p class="subtitle">Jogo de Associação & Estratégia</p>
+            <h1 class="subtitle">Jogo de associação e estratégia para duas pessoas</h1>
 
             <div class="form-group">
                 <label>Modo de Jogo</label>
@@ -668,7 +706,7 @@
                 <div class="secret-number" id="secretNumber">--</div>
                 
                 <div class="form-group">
-                    <input id="clueInput" type="text" class="input-gold" placeholder="Digite a pista (sem espaços)" autocomplete="off">
+                    <input id="clueInput" type="text" maxlength="32" class="input-gold" placeholder="Digite a pista (sem espaços)" autocomplete="off">
                 </div>
                 <button class="btn" onclick="submitClue()">
                     <i class="fa-solid fa-paper-plane"></i> Enviar Pista
@@ -691,6 +729,22 @@
             <div id="status" class="status-message">Aguardando início...</div>
         </div>
     </main>
+
+    <section class="seo-content" aria-labelledby="about-title">
+        <h2 id="about-title">O que é o Intervalo?</h2>
+        <p>Intervalo é um jogo de associação e estratégia para duas pessoas. Em cada rodada, um jogador recebe um número secreto e cria uma pista de uma única palavra. O outro jogador interpreta essa pista e decide em que posição ela deve entrar na sequência numérica, do menor para o maior.</p>
+        <h3>Como jogar</h3>
+        <ul>
+            <li>Crie uma sala e compartilhe o código com outra pessoa.</li>
+            <li>O jogador da vez recebe um número secreto entre 1 e 100 e envia uma palavra como pista.</li>
+            <li>O parceiro usa a pista para escolher a posição correta na sequência.</li>
+            <li>A dupla precisa completar dez acertos para vencer, evitando perder todas as vidas.</li>
+        </ul>
+        <h3>Escolha o desafio</h3>
+        <p>O modo Normal não tem limite de tempo e oferece três vidas. No modo Difícil, cada rodada tem 80 segundos e a dupla também começa com três vidas. No Hardcore, são 40 segundos por rodada e apenas uma vida.</p>
+        <h3>Jogue em dupla</h3>
+        <p>Intervalo é jogado diretamente no navegador, sem precisar instalar um aplicativo. Convide outra pessoa, compartilhe o código da sala e tentem sincronizar suas interpretações para completar a sequência.</p>
+    </section>
 
     <!-- MODAL FIM DE JOGO -->
     <div id="endGameModal" class="modal-overlay">
@@ -739,8 +793,42 @@
         const socket = io();
 
         let myPlayer = null;
+        let reconnectToken = null;
         let currentState = null;
         let timerInterval = null;
+
+        // Mantém a credencial apenas nesta aba para permitir recarga da página.
+        function saveReconnectSession(room, player, token) {
+            if (room && player && token) {
+                try {
+                    sessionStorage.setItem("intervalo_session", JSON.stringify({ room, player, token }));
+                } catch (error) {
+                    console.warn("Não foi possível salvar a sessão de reconexão.", error);
+                }
+            }
+        }
+
+        function clearReconnectSession() {
+            try {
+                sessionStorage.removeItem("intervalo_session");
+            } catch (error) {
+                console.warn("Não foi possível limpar a sessão de reconexão.", error);
+            }
+        }
+
+        function restoreReconnectSession() {
+            try {
+                const saved = JSON.parse(sessionStorage.getItem("intervalo_session") || "null");
+                if (!saved || typeof saved.room !== "string" ||
+                    ![1, 2].includes(saved.player) || typeof saved.token !== "string") {
+                    return null;
+                }
+                return saved;
+            } catch {
+                clearReconnectSession();
+                return null;
+            }
+        }
 
         function createRoom() {
             const mode = document.getElementById("modeSelect").value;
@@ -756,6 +844,8 @@
             }
 
             myPlayer = null;
+            reconnectToken = null;
+            clearReconnectSession();
             currentState = null;
             document.getElementById("lobbyArea").style.display = "block";
             document.getElementById("gameArea").style.display = "none";
@@ -881,10 +971,13 @@
 
                 const card = document.createElement("div");
                 card.className = "card-item";
-                card.innerHTML = `
-                    <span class="card-number">${element.number}</span>
-                    <span class="card-word">${element.word}</span>
-                `;
+                const number = document.createElement("span");
+                number.className = "card-number";
+                number.textContent = String(element.number);
+                const word = document.createElement("span");
+                word.className = "card-word";
+                word.textContent = String(element.word);
+                card.append(number, word);
                 container.appendChild(card);
             });
 
@@ -948,6 +1041,8 @@
         // SOCKET EVENTS
         socket.on("room_created", data => {
             myPlayer = data.player;
+            reconnectToken = data.reconnect_token;
+            saveReconnectSession(data.room, myPlayer, reconnectToken);
             document.getElementById("roomInfo").textContent = "Sala: " + data.room;
             document.getElementById("playerInfo").textContent = "Jogador: " + myPlayer;
             document.getElementById("roomInput").value = data.room;
@@ -955,17 +1050,27 @@
 
         socket.on("room_joined", data => {
             myPlayer = data.player;
+            reconnectToken = data.reconnect_token;
+            saveReconnectSession(data.room, myPlayer, reconnectToken);
             document.getElementById("roomInfo").textContent = "Sala: " + data.room;
             document.getElementById("playerInfo").textContent = "Jogador: " + myPlayer;
             document.getElementById("roomInput").value = data.room;
         });
 
         socket.on("connect", () => {
+            const saved = restoreReconnectSession();
+            if (myPlayer === null && saved) {
+                myPlayer = saved.player;
+                reconnectToken = saved.token;
+                document.getElementById("roomInput").value = saved.room;
+            }
+
             const room = document.getElementById("roomInput").value.trim().toUpperCase();
-            if (myPlayer !== null && room) {
+            if (myPlayer !== null && room && reconnectToken) {
                 socket.emit("rejoin_room", {
                     room: room,
-                    player: myPlayer
+                    player: myPlayer,
+                    reconnect_token: reconnectToken
                 });
             }
         });
