@@ -3,7 +3,7 @@
 <head>
     <meta name="google-site-verification" content="Ffnr99Eqrv6-Y512v_0UxRwnvuk4K6kyz0LvlcDOY8E" />
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Intervalo — Jogo de Associação e Estratégia para 2 Jogadores</title>
 
     <meta name="description" content="Desafie sua percepção no Intervalo! Um jogo de associação e estratégia para duas pessoas. Crie pistas, organize números e vença em dupla.">
@@ -285,6 +285,23 @@
         .seo-content ul { padding-left: 22px; margin-top: 8px; }
         .seo-content li + li { margin-top: 5px; }
         @media (max-width: 600px) { .seo-content { padding: 20px 16px; margin-top: 22px; } }
+
+        .modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+        .mode { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-muted); font-family: var(--font-body); cursor: pointer; transition: var(--transition); }
+        .mode i { font-size: 1.1rem; }
+        .mode strong { font-size: 0.72rem; line-height: 1.2; }
+        .mode small { font-size: 0.62rem; line-height: 1.35; overflow-wrap: anywhere; }
+        @media (max-width: 600px) {
+            .modes { gap: 4px; }
+            .mode { padding: 8px 2px; gap: 4px; }
+            .mode i { font-size: 1rem; }
+            .mode strong { font-size: 0.65rem; }
+            .mode small { font-size: 0.56rem; }
+        }
+        .mode[aria-checked="true"] { background: var(--gold-primary); border-color: var(--gold-light); color: #000; }
+        .mode:focus-visible, .shuffle:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+        .shuffle { display: block; margin: 10px 0 0 auto; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--gold-border); background: var(--bg-card); color: var(--gold-primary); font-size: 1.1rem; cursor: pointer; }
+        .shuffle[hidden] { display: none; }
 
         .form-group {
             margin-bottom: 16px;
@@ -606,6 +623,9 @@
             font-family: var(--font-title);
         }
 
+        .back-button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--gold-border); background: transparent; color: var(--gold-light); cursor: pointer; }
+        .back-button[hidden], #lobbyArea [hidden] { display: none; }
+
         @media (max-width: 600px) {
             header { padding: 12px 16px; }
             .header-logo { height: 28px; }
@@ -614,6 +634,38 @@
             .card-number { font-size: 1.4rem; width: 50px; }
             .card-word { font-size: 0.95rem; }
         }
+
+        header { position: sticky; top: 0; z-index: 95; gap: 10px; flex-wrap: wrap; padding-top: calc(12px + env(safe-area-inset-top, 0px)); transition: opacity 0.3s; }
+        header.scrolled { opacity: 0.65; }
+        header.scrolled:focus-within { opacity: 1; }
+        html { scroll-padding-top: 130px; }
+        .game-hud { gap: 16px; margin-left: auto; }
+        .hud-item { font-size: 1.15rem; }
+        .hud-item label { font-size: 0.75rem; }
+        .heart { font-size: 1.3rem; }
+        .timer-badge { font-size: 1.8rem; min-width: 3ch; font-variant-numeric: tabular-nums; }
+        #timerHud[data-alert="1"] .timer-badge { color: #ff8c00; }
+        #timerHud[data-alert="2"] .timer-badge { color: #ff6a2b; animation: pulse 1s infinite; }
+        #timerHud:is([data-alert="3"], [data-alert="4"], [data-alert="5"]) .timer-badge { color: var(--danger); }
+        #timerHud[data-alert="3"] .timer-badge { animation: pulse 0.7s infinite; }
+        #timerHud[data-alert="4"] .timer-badge { animation: pulse 0.5s infinite; }
+        #timerHud[data-alert="5"] .timer-badge { animation: pulse 0.3s infinite; text-shadow: 0 0 12px var(--danger); }
+        @media (max-width: 600px) {
+            .game-hud { width: 100%; justify-content: center; gap: 10px; padding: 4px 10px; }
+            .hud-item label { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { .timer-badge { animation: none !important; } }
+
+        .seo-content { max-width: 640px; margin-top: 8px; padding: 0 20px 100px; background: none; border: 0; border-radius: 0; }
+        .seo-content[hidden], #discordArea[hidden], #discordToast[hidden] { display: none; }
+        .seo-content h2, .seo-content h3 { border-top: 1px solid var(--border-subtle); padding-top: 24px; margin-top: 28px; }
+        .mode-list { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .mode-list dt { color: var(--gold-primary); font-weight: 700; }
+        .mode-list dd { font-size: 0.85rem; line-height: 1.5; }
+        .ad-slot { display: grid; place-items: center; min-height: 100px; margin-top: 28px; border: 1px dashed var(--border-subtle); font-size: 0.75rem; text-align: center; }
+        #discordArea { position: fixed; z-index: 101; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 10px; }
+        .discord { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--gold-primary); background: var(--bg-card); color: var(--gold-primary); font-size: 1.4rem; cursor: pointer; }
+        #discordToast { padding: 8px 14px; background: var(--bg-card); border: 1px solid var(--gold-border); border-radius: 8px; font-size: 0.85rem; }
     </style>
 </head>
 <body>
@@ -622,6 +674,7 @@
 
     <header>
         <div class="header-brand">
+            <button id="backButton" class="back-button" type="button" onclick="goBack()" aria-label="Voltar" hidden><i class="fa-solid fa-arrow-left"></i></button>
             <button class="header-logo-button" type="button" onclick="returnToLobby()" aria-label="Voltar ao menu principal">
                 <img src="/static/logo.png" alt="INTERVALO" class="header-logo">
             </button>
@@ -651,29 +704,33 @@
     <main>
         <!-- PAINEL LOBBY / CONEXÃO -->
         <div id="lobbyArea" class="card-panel">
-            <img src="/static/banner.png" alt="INTERVALO" class="main-logo-img">
+            <img src="/static/banner.png" alt="Intervalo, jogo para duas pessoas" class="main-logo-img">
             <h1 class="subtitle">Jogo de associação e estratégia para duas pessoas</h1>
 
-            <div class="form-group">
+            <div class="form-group" data-view="criar">
                 <label>Modo de Jogo</label>
-                <select id="modeSelect" class="select-gold">
-                    <option value="normal">Normal (Sem tempo | 3 vidas)</option>
-                    <option value="hard">Difícil (1m 20s por rodada | 3 vidas)</option>
-                    <option value="hardcore">Hardcore (40s por rodada | 1 vida)</option>
-                </select>
+                <div class="modes" role="radiogroup" aria-label="Modo de jogo">
+                    {% for id, m in modes.items() %}
+                    <button type="button" class="mode" role="radio" data-mode="{{ id }}" aria-checked="{{ 'true' if id == default_mode else 'false' }}" onclick="selectMode(this)">
+                        <i class="fa-solid {{ m.icon }}"></i>
+                        <strong>{{ m.name }}</strong>
+                        <small>{{ m.timer_seconds ~ 's por rodada' if m.timer_seconds else 'Sem tempo' }}<br>{{ m.lives }} {{ 'vida' if m.lives == 1 else 'vidas' }}<br>{{ m.target ~ ' acertos' if m.target else 'Acertos infinitos' }}</small>
+                    </button>
+                    {% endfor %}
+                </div>
             </div>
 
-            <button class="btn" onclick="createRoom()">
+            <button class="btn" data-view="criar" onclick="createRoom()">
                 <i class="fa-solid fa-plus"></i> Criar Nova Sala
             </button>
 
-            <div class="divider"><span>OU ENTRE EM UMA SALA</span></div>
+            <div class="divider" data-view="home"><span>OU ENTRE EM UMA SALA</span></div>
 
-            <div class="form-group">
+            <div class="form-group" data-view="entrar">
                 <input id="roomInput" type="text" class="input-gold" maxlength="4" placeholder="CÓDIGO DA SALA" style="text-transform: uppercase;">
             </div>
 
-            <button class="btn btn-outline" onclick="joinRoom()">
+            <button class="btn btn-outline" data-view="entrar" onclick="joinRoom()">
                 <i class="fa-solid fa-right-to-bracket"></i> Entrar na Sala
             </button>
 
@@ -726,6 +783,8 @@
                 <div id="elementsContainer" style="display: flex; flex-direction: column; gap: 8px;"></div>
             </div>
 
+            <button id="shuffleButton" class="shuffle" type="button" onclick="socket.emit('shuffle_words')" aria-label="Sortear novas palavras" title="Sortear novas palavras" hidden><i class="fa-solid fa-shuffle"></i></button>
+
             <div id="status" class="status-message">Aguardando início...</div>
         </div>
     </main>
@@ -733,18 +792,29 @@
     <section class="seo-content" aria-labelledby="about-title">
         <h2 id="about-title">O que é o Intervalo?</h2>
         <p>Intervalo é um jogo de associação e estratégia para duas pessoas. Em cada rodada, um jogador recebe um número secreto e cria uma pista de uma única palavra. O outro jogador interpreta essa pista e decide em que posição ela deve entrar na sequência numérica, do menor para o maior.</p>
+        <h3>Modos de jogo</h3>
+        <dl class="mode-list">
+            {% for id, m in modes.items() %}
+            <div><dt><i class="fa-solid {{ m.icon }}"></i> {{ m.name }}</dt>
+            <dd>{{ m.timer_seconds ~ 's por rodada' if m.timer_seconds else 'Sem tempo' }}, {{ m.lives }} {{ 'vida' if m.lives == 1 else 'vidas' }}, {{ m.target ~ ' acertos' if m.target else 'acertos infinitos' }}</dd></div>
+            {% endfor %}
+        </dl>
+        <div class="ad-slot" role="complementary" aria-label="Publicidade">Espaço reservado para publicidade</div>
         <h3>Como jogar</h3>
         <ul>
             <li>Crie uma sala e compartilhe o código com outra pessoa.</li>
             <li>O jogador da vez recebe um número secreto entre 1 e 100 e envia uma palavra como pista.</li>
             <li>O parceiro usa a pista para escolher a posição correta na sequência.</li>
-            <li>A dupla precisa completar dez acertos para vencer, evitando perder todas as vidas.</li>
+            <li>A dupla precisa alcançar a meta de acertos do modo escolhido, evitando perder todas as vidas.</li>
         </ul>
-        <h3>Escolha o desafio</h3>
-        <p>O modo Normal não tem limite de tempo e oferece três vidas. No modo Difícil, cada rodada tem 80 segundos e a dupla também começa com três vidas. No Hardcore, são 40 segundos por rodada e apenas uma vida.</p>
         <h3>Jogue em dupla</h3>
         <p>Intervalo é jogado diretamente no navegador, sem precisar instalar um aplicativo. Convide outra pessoa, compartilhe o código da sala e tentem sincronizar suas interpretações para completar a sequência.</p>
     </section>
+
+    <div id="discordArea">
+        <p id="discordToast" role="status" hidden>Em breve!</p>
+        <button type="button" class="discord" aria-label="Discord" onclick="showDiscordToast()"><i class="fa-brands fa-discord"></i></button>
+    </div>
 
     <!-- MODAL FIM DE JOGO -->
     <div id="endGameModal" class="modal-overlay">
@@ -770,7 +840,7 @@
             <h2 class="modal-title" style="color: var(--gold-light);">Como Jogar</h2>
             <div class="tutorial-content">
                 <h4><i class="fa-solid fa-bullseye"></i> Objetivo</h4>
-                <p>Juntos em dupla, encaixem 10 palavras em ordem numérica crescente de 1 a 100 para vencer a partida!</p>
+                <p>Juntos, encaixem as palavras em ordem crescente de 1 a 100. Na maioria dos modos, 10 acertos vencem a partida; no Infinito, façam o máximo que conseguirem.</p>
                 
                 <h4><i class="fa-solid fa-key"></i> Dando Pistas</h4>
                 <p>O jogador da vez vê um número secreto de 1 a 100 e deve enviar uma única palavra como pista que represente visualmente a magnitude desse número.</p>
@@ -797,70 +867,130 @@
         let currentState = null;
         let timerInterval = null;
 
-        // Mantém a credencial apenas nesta aba para permitir recarga da página.
+        const KEY = "intervalo_session";
+        const ROOM_PATH = /^\/(sala|partida|resultado)\/([A-Za-z0-9]{4})$/;
+        let roomCode = null;
+
+        // sessionStorage identifica a aba; localStorage permite voltar após fechar o navegador.
         function saveReconnectSession(room, player, token) {
-            if (room && player && token) {
-                try {
-                    sessionStorage.setItem("intervalo_session", JSON.stringify({ room, player, token }));
-                } catch (error) {
-                    console.warn("Não foi possível salvar a sessão de reconexão.", error);
-                }
-            }
+            const value = JSON.stringify({ room, player, token });
+            try { sessionStorage.setItem(KEY, value); localStorage.setItem(KEY, value); } catch {}
         }
 
-        function clearReconnectSession() {
+        function readSession(storage) {
             try {
-                sessionStorage.removeItem("intervalo_session");
-            } catch (error) {
-                console.warn("Não foi possível limpar a sessão de reconexão.", error);
-            }
+                const s = JSON.parse(window[storage].getItem(KEY) || "null");
+                return s && typeof s.room === "string" && [1, 2].includes(s.player) && typeof s.token === "string" ? s : null;
+            } catch { return null; }
         }
 
-        function restoreReconnectSession() {
-            try {
-                const saved = JSON.parse(sessionStorage.getItem("intervalo_session") || "null");
-                if (!saved || typeof saved.room !== "string" ||
-                    ![1, 2].includes(saved.player) || typeof saved.token !== "string") {
-                    return null;
-                }
-                return saved;
-            } catch {
-                clearReconnectSession();
-                return null;
-            }
+        function clearTabSession() {
+            try { sessionStorage.removeItem(KEY); } catch {}
         }
 
-        function createRoom() {
-            const mode = document.getElementById("modeSelect").value;
-            socket.emit("create_room", { mode: mode });
+        function navigate(path, replace) {
+            if (location.pathname === path) return;
+            const idx = (history.state && history.state.idx) || 0;
+            history[replace ? "replaceState" : "pushState"]({ idx: replace ? idx : idx + 1 }, "", path);
         }
 
-        function returnToLobby() {
-            closeEndGameModal();
-            closeTutorial();
-            clearInterval(timerInterval);
-            if (myPlayer !== null) {
-                socket.emit("leave_room");
-            }
+        function roomPath() {
+            const s = currentState;
+            const screen = ["win", "lose"].includes(s.phase) ? "resultado" : s.started || s.phase !== "waiting" ? "partida" : "sala";
+            return `/${screen}/${roomCode}`;
+        }
 
-            myPlayer = null;
-            reconnectToken = null;
-            clearReconnectSession();
-            currentState = null;
+        function renderLobby() {
+            const path = location.pathname;
+            const view = path === "/criar" ? "criar" : path === "/entrar" ? "entrar" : "home";
+            document.querySelectorAll("#lobbyArea [data-view]").forEach(el => {
+                el.hidden = view !== "home" && el.dataset.view !== view;
+            });
             document.getElementById("lobbyArea").style.display = "block";
             document.getElementById("gameArea").style.display = "none";
             document.getElementById("hud").style.display = "none";
-            document.getElementById("roomInput").value = "";
-            document.getElementById("roomInfo").textContent = "Sala: -";
-            document.getElementById("playerInfo").textContent = "Jogador: -";
-            document.getElementById("status").textContent = "Aguardando início...";
+            document.querySelector(".seo-content").hidden = view !== "home";
+            document.getElementById("discordArea").hidden = view !== "home";
+            avoidOverlap();
+            document.getElementById("backButton").hidden = view === "home";
         }
+
+        function resetToLobby(path, replace) {
+            closeEndGameModal();
+            closeTutorial();
+            clearInterval(timerInterval);
+            clearTabSession();
+            myPlayer = reconnectToken = currentState = roomCode = null;
+            document.getElementById("secretArea").style.display = "none";
+            document.getElementById("guessArea").style.display = "none";
+            document.getElementById("status").textContent = "Aguardando início...";
+            navigate(path, replace);
+            renderLobby();
+        }
+
+        function selectMode(button) {
+            document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-checked", b === button));
+        }
+
+        let toastTimeout;
+        function showDiscordToast() {
+            const toast = document.getElementById("discordToast");
+            toast.hidden = false;
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.hidden = true, 2500);
+        }
+
+        window.addEventListener("scroll", () => {
+            document.querySelector("header").classList.toggle("scrolled", window.scrollY > 8);
+        }, { passive: true });
+
+        // O botão do Discord se recolhe enquanto estiver sobre um campo ou botão.
+        function avoidOverlap() {
+            const area = document.getElementById("discordArea");
+            const a = area.querySelector(".discord").getBoundingClientRect();
+            const covering = [...document.querySelectorAll("#lobbyArea button, #lobbyArea input")].some(el => {
+                const r = el.getBoundingClientRect();
+                return r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top;
+            });
+            area.style.visibility = covering ? "hidden" : "";
+        }
+        window.addEventListener("scroll", avoidOverlap, { passive: true });
+        window.addEventListener("resize", avoidOverlap);
+        window.addEventListener("load", avoidOverlap);
+
+        function createRoom() {
+            socket.emit("create_room", { mode: document.querySelector('.mode[aria-checked="true"]').dataset.mode });
+        }
+
+        function returnToLobby() {
+            const playing = currentState && currentState.started && !["win", "lose"].includes(currentState.phase);
+            if (playing && !confirm("Sair da partida? Você tem 60 segundos para voltar usando o código " + roomCode + ".")) return;
+            if (myPlayer !== null) socket.emit("leave_room");
+            resetToLobby("/", false);
+        }
+
+        function goBack() {
+            if (myPlayer !== null) return returnToLobby();
+            if (history.state && history.state.idx > 0) history.back();
+            else { navigate("/", true); renderLobby(); }
+        }
+
+        window.addEventListener("popstate", () => {
+            // Voltar/avançar do navegador não tira ninguém da sala.
+            if (myPlayer !== null && currentState) {
+                navigate(roomPath(), false);
+                document.getElementById("status").textContent = "Para sair da sala, use a seta no topo.";
+                return;
+            }
+            if (ROOM_PATH.test(location.pathname)) navigate("/entrar", true);
+            renderLobby();
+        });
 
         function joinRoom() {
             const room = document.getElementById("roomInput").value.trim().toUpperCase();
-            if (room) {
-                socket.emit("join_room", { room: room });
-            }
+            if (!room) return;
+            const saved = readSession("localStorage");
+            socket.emit("join_room", { room, reconnect_token: saved && saved.room === room ? saved.token : null });
         }
 
         function startRound() {
@@ -897,13 +1027,19 @@
 
         function updateState(state) {
             currentState = state;
+            if (roomCode) navigate(roomPath(), ROOM_PATH.test(location.pathname));
+            document.getElementById("backButton").hidden = false;
+            document.getElementById("hud").style.display = "flex";
+            document.querySelector(".seo-content").hidden = true;
+            document.getElementById("discordArea").hidden = true;
 
             document.getElementById("lobbyArea").style.display = "none";
             document.getElementById("gameArea").style.display = "block";
 
             document.getElementById("playersInfo").textContent = "Conectados: " + state.players_connected + "/2";
             document.getElementById("phaseInfo").textContent = "Fase: " + state.phase;
-            document.getElementById("correctInfo").textContent = state.correct_answers + "/10";
+            document.getElementById("correctInfo").textContent = state.correct_answers + "/" + (state.target ?? "∞");
+            document.getElementById("shuffleButton").hidden = state.started || state.phase !== "waiting";
 
             // Atualização de Vidas HUD
             const heartsContainer = document.getElementById("lives-container");
@@ -917,7 +1053,7 @@
 
             if (state.timer_seconds !== null && state.timer_seconds !== undefined && state.phase !== "waiting") {
                 document.getElementById("timerHud").style.display = "flex";
-                startTimer(state.timer_seconds);
+                startTimer(state.timer_ms);
             } else {
                 document.getElementById("timerHud").style.display = "none";
                 clearInterval(timerInterval);
@@ -939,21 +1075,20 @@
             }
         }
 
-        function startTimer(seconds) {
+        // O servidor informa quanto falta; o cliente só conta a partir disso.
+        function startTimer(ms) {
             clearInterval(timerInterval);
-            let timeLeft = seconds;
-            const timerEl = document.getElementById("timerValue");
-            timerEl.textContent = timeLeft + "s";
-
-            timerInterval = setInterval(() => {
-                timeLeft--;
-                if (timeLeft <= 0) {
-                    clearInterval(timerInterval);
-                    timerEl.textContent = "0s";
-                } else {
-                    timerEl.textContent = timeLeft + "s";
-                }
-            }, 1000);
+            const end = performance.now() + ms;
+            const box = document.getElementById("timerHud");
+            const tick = () => {
+                const left = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+                document.getElementById("timerValue").textContent = left + "s";
+                const level = left <= 1 ? 5 : left <= 2 ? 4 : left <= 3 ? 3 : left <= 10 ? 2 : left <= 20 ? 1 : 0;
+                if (box.dataset.alert !== String(level)) box.dataset.alert = level;
+                if (!left) clearInterval(timerInterval);
+            };
+            tick();
+            timerInterval = setInterval(tick, 200);
         }
 
         function renderElements(elements) {
@@ -1039,46 +1174,57 @@
         }
 
         // SOCKET EVENTS
-        socket.on("room_created", data => {
+        function enterRoom(data) {
             myPlayer = data.player;
             reconnectToken = data.reconnect_token;
+            roomCode = data.room;
             saveReconnectSession(data.room, myPlayer, reconnectToken);
             document.getElementById("roomInfo").textContent = "Sala: " + data.room;
             document.getElementById("playerInfo").textContent = "Jogador: " + myPlayer;
             document.getElementById("roomInput").value = data.room;
-        });
-
-        socket.on("room_joined", data => {
-            myPlayer = data.player;
-            reconnectToken = data.reconnect_token;
-            saveReconnectSession(data.room, myPlayer, reconnectToken);
-            document.getElementById("roomInfo").textContent = "Sala: " + data.room;
-            document.getElementById("playerInfo").textContent = "Jogador: " + myPlayer;
-            document.getElementById("roomInput").value = data.room;
-        });
+        }
+        socket.on("room_created", enterRoom);
+        socket.on("room_joined", enterRoom);
 
         socket.on("connect", () => {
-            const saved = restoreReconnectSession();
-            if (myPlayer === null && saved) {
-                myPlayer = saved.player;
-                reconnectToken = saved.token;
-                document.getElementById("roomInput").value = saved.room;
+            const match = location.pathname.match(ROOM_PATH);
+            const code = match && match[2].toUpperCase();
+            const tab = readSession("sessionStorage");
+            let saved = tab, takeover = true;
+            if (!saved) {
+                const last = readSession("localStorage");
+                if (last && last.room === code) { saved = last; takeover = false; }
             }
+            if (saved && (!code || saved.room === code)) {
+                socket.emit("rejoin_room", { room: saved.room, player: saved.player, reconnect_token: saved.token, takeover });
+            } else if (code) {
+                document.getElementById("roomInput").value = code;
+                navigate("/entrar", true);
+                renderLobby();
+            }
+        });
 
-            const room = document.getElementById("roomInput").value.trim().toUpperCase();
-            if (myPlayer !== null && room && reconnectToken) {
-                socket.emit("rejoin_room", {
-                    room: room,
-                    player: myPlayer,
-                    reconnect_token: reconnectToken
-                });
-            }
+        socket.on("rejoin_failed", data => {
+            const code = (location.pathname.match(ROOM_PATH) || [])[2];
+            if (code) document.getElementById("roomInput").value = code.toUpperCase();
+            resetToLobby(code ? "/entrar" : location.pathname, true);
+            if (code) alert(data.message);
+        });
+
+        socket.on("room_closed", () => {
+            resetToLobby("/", true);
+            alert("A sala foi encerrada: o outro jogador não voltou a tempo.");
+        });
+
+        socket.on("session_replaced", () => {
+            resetToLobby("/", true);
+            alert("Sua partida foi aberta em outra aba.");
         });
 
         socket.on("room_state", data => {
-            document.getElementById("hud").style.display = "flex";
             closeEndGameModal();
             updateState(data);
+            if (["win", "lose"].includes(data.phase)) showResult(data.phase);
         });
 
         socket.on("round_started", data => {
@@ -1127,20 +1273,31 @@
             clearInterval(timerInterval);
             updateState(data.state);
 
-            if (data.result === "win") {
-                showEndGameModal(true, "Parabéns! Vocês sincronizaram perfeitamente e completaram os 10 acertos!");
-            } else {
-                showEndGameModal(false, "As vidas se esgotaram. Mais sorte da próxima vez!");
-            }
+            showResult(data.result);
         });
 
+        function showResult(result) {
+            const { target, correct_answers: hits } = currentState;
+            const count = hits === 1 ? "1 acerto" : hits + " acertos";
+            if (target === null) {
+                showEndGameModal(true, "Vocês fizeram " + count + ".");
+                document.getElementById("modalTitle").textContent = "FIM DE JOGO";
+                return;
+            }
+            showEndGameModal(result === "win", result === "win"
+                ? "Parabéns! Vocês completaram os " + count + "!"
+                : "As vidas se esgotaram. Vocês fizeram " + count + ".");
+        }
+
         socket.on("player_disconnected", data => {
-            document.getElementById("status").textContent = `O jogador ${data.player} desconectou. Guardando sala por 15 segundos...`;
+            document.getElementById("status").textContent = `O jogador ${data.player} desconectou. Guardando sala por ${data.seconds} segundos...`;
         });
 
         socket.on("error_message", data => {
             document.getElementById("status").textContent = "ERRO: " + data.message;
         });
+
+        renderLobby();
     </script>
 </body>
 </html>

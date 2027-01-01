@@ -16,20 +16,24 @@ def carregar_palavras():
 
 
 class Game:
+    # Nomes e ícones provisórios: edite aqui. Os ids internos não precisam mudar.
+    DEFAULT_MODE = "padrao"
     MODE_SETTINGS = {
-        "normal": {"lives": 3, "timer_seconds": None},
-        "hard": {"lives": 3, "timer_seconds": 80},
-        "hardcore": {"lives": 1, "timer_seconds": 40},
+        "livre": {"name": "Livre", "icon": "fa-leaf", "lives": 3, "timer_seconds": None, "target": 10},
+        "padrao": {"name": "Padrão", "icon": "fa-hourglass-half", "lives": 3, "timer_seconds": 60, "target": 10},
+        "relampago": {"name": "Relâmpago", "icon": "fa-bolt", "lives": 1, "timer_seconds": 40, "target": 10},
+        "infinito": {"name": "Infinito", "icon": "fa-infinity", "lives": 3, "timer_seconds": 60, "target": None},
     }
 
-    def __init__(self, mode="normal"):
+    def __init__(self, mode=DEFAULT_MODE):
         if mode not in self.MODE_SETTINGS:
-            mode = "normal"
+            mode = self.DEFAULT_MODE
 
         self.mode = mode
         self.max_lives = self.MODE_SETTINGS[mode]["lives"]
         self.timer_seconds = self.MODE_SETTINGS[mode]["timer_seconds"]
         self.lives = self.max_lives
+        self.target = self.MODE_SETTINGS[mode]["target"]
         self.correct_answers = 0
 
         self.elements = []
@@ -72,6 +76,19 @@ class Game:
         self.elements.sort(
             key=lambda element: element["number"]
         )
+
+    def shuffle_words(self):
+        """Troca as palavras das cartas iniciais, antes da primeira rodada."""
+        if self.phase != "waiting" or len(self.used_numbers) > 3:
+            return False
+
+        current = {element["word"].casefold() for element in self.elements}
+        pool = [word for word in carregar_palavras() if word.casefold() not in current]
+        words = random.sample(pool, len(self.elements))
+        for element, word in zip(self.elements, words):
+            element["word"] = word
+        self.used_words = {word.casefold() for word in words}
+        return True
 
     def draw_number(self):
         available_numbers = [
@@ -153,11 +170,14 @@ class Game:
             self.current_player = 1
 
     def is_game_over(self):
-        if self.correct_answers >= 10:
+        if self.target is not None and self.correct_answers >= self.target:
             return "win"
 
         if self.lives <= 0:
             return "lose"
+
+        if len(self.used_numbers) >= 100:  # acabaram os números (modo infinito)
+            return "win"
 
         return None
 

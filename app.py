@@ -19,6 +19,8 @@ if not app.config["SECRET_KEY"]:
 socketio = SocketIO(app)
 
 
+RECONNECT_SECONDS = 60
+
 rooms = {}
 player_rooms = {}
 
@@ -53,12 +55,14 @@ def get_room():
 def public_game_state(room):
     game = room["game"]
 
-    timer_seconds = None
+    timer_seconds = timer_ms = None
     if room.get("timer_deadline") is not None and game.phase in ("clue", "guessing"):
         timer_seconds = max(
             0,
             math.ceil(room["timer_deadline"] - time.time())
         )
+
+        timer_ms = max(0, int((room["timer_deadline"] - time.time()) * 1000))
 
     players_connected = sum(
         sid is not None
@@ -73,7 +77,10 @@ def public_game_state(room):
         "current_player": game.current_player,
         "phase": game.phase,
         "mode": game.mode,
+        "target": game.target,
+        "started": len(game.used_numbers) > 3,
         "timer_seconds": timer_seconds,
+        "timer_ms": timer_ms,
         "players_connected": players_connected,
         "max_players": 2,
     }
@@ -88,8 +95,13 @@ def player_number(room, sid):
 
 
 @app.route("/")
-def index():
-    return render_template("index.html")
+@app.route("/criar")
+@app.route("/entrar")
+@app.route("/sala/<code>")
+@app.route("/partida/<code>")
+@app.route("/resultado/<code>")
+def index(code=None):
+    return render_template("index.html", modes=Game.MODE_SETTINGS, default_mode=Game.DEFAULT_MODE)
 
 @app.route("/robots.txt")
 def robots():
@@ -179,9 +191,9 @@ def create_room(data=None):
         })
         return
 
-    mode = data.get("mode", "normal") if isinstance(data, dict) else "normal"
-    if mode not in Game.MODE_SETTINGS:
-        mode = "normal"
+    mode = data.get("mode") if isinstance(data, dict) else None
+    if not isinstance(mode, str) or mode not in Game.MODE_SETTINGS:
+        mode = Game.DEFAULT_MODE
 
     code = generate_room_code()
 
@@ -256,7 +268,12 @@ def join_existing_room(data):
         })
         return
 
-    if room["players"][2] is not None:
+    for number in (1, 2):
+        if room["players"][number] is None and token_matches(room, number, data.get("reconnect_token")):
+            attach_player(code, room, number)
+            return
+
+    if room["reconnect_tokens"][2] is not None:
         emit("error_message", {
             "message": "Essa sala já está cheia."
         })
@@ -279,6 +296,21 @@ def join_existing_room(data):
         public_game_state(room),
         to=code
     )
+
+
+@socketio.on("shuffle_words")
+def shuffle_words():
+    room_code, room = get_room()
+
+    if room is None:
+        emit("error_message", {"message": "Você não está em uma sala."})
+        return
+
+    if not room["game"].shuffle_words():
+        emit("error_message", {"message": "A partida já começou."})
+        return
+
+    socketio.emit("room_state", public_game_state(room), to=room_code)
 
 
 @socketio.on("start_round")
@@ -594,123 +626,18 @@ def restart_game():
     )
 
 
-def remove_player_from_room(player_sid, preserve_for_reconnect=True):
-    room_code = player_rooms.pop(
-        player_sid,
-        None
-    )
-
-    if room_code is None:
-        return
-
-    room = rooms.get(room_code)
-
-    if room is None:
-        return
-
-    disconnected_player = None
-    other_player_sid = None
-
-    for number, current_sid in room["players"].items():
-
-        if current_sid == player_sid:
-            disconnected_player = number
-            room["players"][number] = None
-
-        elif current_sid is not None:
-            other_player_sid = current_sid
-
-    if disconnected_player is None:
-        return
-
-    if preserve_for_reconnect:
-        deadline = time.time() + 15
-        room["reconnect_deadlines"][disconnected_player] = deadline
-
-        socketio.emit(
-            "player_disconnected",
-            {
-                "player": disconnected_player,
-            },
-            to=room_code,
-        )
-
-        socketio.start_background_task(
-            close_disconnected_room,
-            room_code,
-            disconnected_player,
-            deadline,
-        )
-        return
-
-    socketio.emit(
-        "player_disconnected",
-        {
-            "player": disconnected_player
-        },
-        to=room_code
-    )
-
-    rooms.pop(
-        room_code,
-        None
-    )
+def token_matches(room, player, supplied):
+    expected = room["reconnect_tokens"].get(player)
+    return (isinstance(supplied, str) and bool(expected)
+            and secrets.compare_digest(supplied.encode(), expected.encode()))
 
 
-def close_disconnected_room(room_code, player_number, deadline):
-    socketio.sleep(15)
-
-    room = rooms.get(room_code)
-    if room is None:
-        return
-
-    if room["reconnect_deadlines"].get(player_number) != deadline:
-        return
-
-    if room["players"].get(player_number) is not None:
-        return
-
-    for sid in room["players"].values():
-        if sid is not None:
-            player_rooms.pop(sid, None)
-
-    rooms.pop(room_code, None)
-
-
-@socketio.on("rejoin_room")
-def rejoin_room(data):
-    if not isinstance(data, dict):
-        emit("error_message", {"message": "Dados inválidos."})
-        return
-
-    room_code = data.get("room", "")
-    player = data.get("player")
-
-    if (
-        not isinstance(room_code, str)
-        or not isinstance(player, int)
-        or isinstance(player, bool)
-        or player not in (1, 2)
-    ):
-        emit("error_message", {"message": "Dados de reconexão inválidos."})
-        return
-
-    room_code = room_code.strip().upper()
-    room = rooms.get(room_code)
-    if room is None:
-        emit("error_message", {"message": "A sala expirou."})
-        return
-
-    deadline = room["reconnect_deadlines"].get(player)
-    if room["players"].get(player) is not None or deadline is None or deadline < time.time():
-        emit("error_message", {"message": "Não foi possível reconectar à sala."})
-        return
-
-    supplied_token = data.get("reconnect_token")
-    expected_token = room["reconnect_tokens"].get(player)
-    if not isinstance(supplied_token, str) or not expected_token or not secrets.compare_digest(supplied_token, expected_token):
-        emit("error_message", {"message": "Credencial de reconexão inválida."})
-        return
+def attach_player(room_code, room, player):
+    old_sid = room["players"][player]
+    if old_sid is not None and old_sid != request.sid:
+        player_rooms.pop(old_sid, None)
+        leave_room(room_code, sid=old_sid)
+        socketio.emit("session_replaced", {}, to=old_sid)
 
     room["players"][player] = request.sid
     room["reconnect_deadlines"].pop(player, None)
@@ -720,13 +647,83 @@ def rejoin_room(data):
     emit("room_joined", {
         "room": room_code,
         "player": player,
-        "reconnect_token": expected_token,
+        "reconnect_token": room["reconnect_tokens"][player],
     })
-    socketio.emit(
-        "room_state",
-        public_game_state(room),
-        to=room_code,
-    )
+    socketio.emit("room_state", public_game_state(room), to=room_code)
+
+    # Reenvia o que só existia na tela de quem saiu.
+    game = room["game"]
+    if game.phase == "clue" and player == game.current_player:
+        emit("secret_number", {"number": game.current_number})
+    elif game.phase == "guessing":
+        emit("clue_submitted", {"clue": game.current_word, "state": public_game_state(room)})
+
+
+def remove_player_from_room(player_sid):
+    room_code = player_rooms.pop(player_sid, None)
+    room = rooms.get(room_code)
+    if room is None:
+        return
+
+    player = player_number(room, player_sid)
+    if player is None:
+        return
+
+    room["players"][player] = None
+    deadline = time.time() + RECONNECT_SECONDS
+    room["reconnect_deadlines"][player] = deadline
+
+    socketio.emit("player_disconnected", {"player": player, "seconds": RECONNECT_SECONDS}, to=room_code)
+    socketio.start_background_task(close_disconnected_room, room_code, player, deadline)
+
+
+def close_disconnected_room(room_code, player, deadline):
+    socketio.sleep(max(0, deadline - time.time()))
+
+    room = rooms.get(room_code)
+    if room is None or room["reconnect_deadlines"].get(player) != deadline:
+        return
+
+    socketio.emit("room_closed", {}, to=room_code)
+    for sid in room["players"].values():
+        if sid is not None:
+            player_rooms.pop(sid, None)
+    rooms.pop(room_code, None)
+
+
+@socketio.on("rejoin_room")
+def rejoin_room(data):
+    def fail(message):
+        emit("error_message", {"message": message})
+        emit("rejoin_failed", {"message": message})
+
+    if not isinstance(data, dict):
+        return fail("Dados inválidos.")
+
+    room_code = data.get("room", "")
+    player = data.get("player")
+    if (not isinstance(room_code, str) or not isinstance(player, int)
+            or isinstance(player, bool) or player not in (1, 2)):
+        return fail("Dados de reconexão inválidos.")
+
+    room_code = room_code.strip().upper()
+    room = rooms.get(room_code)
+    if room is None:
+        return fail("A sala expirou.")
+
+    if not token_matches(room, player, data.get("reconnect_token")):
+        return fail("Credencial de reconexão inválida.")
+
+    current = player_rooms.get(request.sid)
+    if current not in (None, room_code):
+        return fail("Você já está em uma partida.")
+
+    occupied = room["players"][player] not in (None, request.sid)
+    deadline = room["reconnect_deadlines"].get(player)
+    if (occupied and data.get("takeover") is not True) or (deadline is not None and deadline < time.time()):
+        return fail("Não foi possível reconectar à sala.")
+
+    attach_player(room_code, room, player)
 
 
 @socketio.on("leave_room")
@@ -735,7 +732,7 @@ def leave_current_room():
 
     if room_code is not None:
         leave_room(room_code)
-        remove_player_from_room(request.sid, preserve_for_reconnect=False)
+        remove_player_from_room(request.sid)
 
 
 @socketio.on("disconnect")
