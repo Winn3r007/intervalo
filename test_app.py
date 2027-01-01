@@ -1,5 +1,6 @@
 import os
 import unittest
+import unittest.mock
 
 os.environ.setdefault("SECRET_KEY", "test-only-secret-key")
 
@@ -95,6 +96,56 @@ class MultiplayerTests(unittest.TestCase):
         self.assertTrue(errors)
         self.assertEqual(errors[0]["args"][0]["message"], "Dados de reconexão inválidos.")
         attacker.disconnect()
+
+    def test_screen_urls(self):
+        http = server.app.test_client()
+        for path in ("/criar", "/entrar", "/sala/ABCD", "/partida/ABCD", "/resultado/ABCD"):
+            self.assertEqual(http.get(path).status_code, 200, path)
+
+    def rejoin(self, data, token, player, **extra):
+        client = server.socketio.test_client(server.app)
+        client.emit("rejoin_room", {"room": data["room"], "player": player, "reconnect_token": token, **extra})
+        return client, client.get_received()
+
+    def test_vacant_slot_is_reserved(self):
+        created, _ = self.create_and_join()
+        self.client2.disconnect()
+        stranger = server.socketio.test_client(server.app)
+        stranger.emit("join_room", {"room": created["room"]})
+        self.assertTrue(self.events(stranger, "error_message"))
+        self.assertIsNone(server.rooms[created["room"]]["players"][2])
+
+    def test_leave_then_return_by_code_restores_secret(self):
+        created, _ = self.create_and_join()
+        self.client1.emit("start_round")
+        self.client1.emit("leave_room")
+        self.client1.get_received()
+        self.client1.emit("join_room", {"room": created["room"], "reconnect_token": created["reconnect_token"]})
+        self.assertTrue(self.events(self.client1, "secret_number"))
+
+    def test_takeover_only_with_flag(self):
+        created, _ = self.create_and_join()
+        _, received = self.rejoin(created, created["reconnect_token"], 1)
+        self.assertIn("rejoin_failed", [e["name"] for e in received])
+        _, received = self.rejoin(created, created["reconnect_token"], 1, takeover=True)
+        self.assertIn("room_joined", [e["name"] for e in received])
+        self.assertEqual(len(server.player_rooms), 2)
+
+    def test_room_expires_and_old_timer_is_ignored(self):
+        created, _ = self.create_and_join()
+        code = created["room"]
+        self.client1.disconnect()
+        old = server.rooms[code]["reconnect_deadlines"][1]
+        client, _ = self.rejoin(created, created["reconnect_token"], 1)
+        with unittest.mock.patch.object(server.socketio, "sleep"), \
+                unittest.mock.patch.object(server.socketio, "start_background_task"):
+            server.close_disconnected_room(code, 1, old)
+            self.assertIn(code, server.rooms)
+            client.disconnect()
+            server.close_disconnected_room(code, 1, server.rooms[code]["reconnect_deadlines"][1])
+        self.assertNotIn(code, server.rooms)
+        _, received = self.rejoin(created, created["reconnect_token"], 1)
+        self.assertIn("rejoin_failed", [e["name"] for e in received])
 
 
 if __name__ == "__main__":
