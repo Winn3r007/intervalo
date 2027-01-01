@@ -147,6 +147,46 @@ class MultiplayerTests(unittest.TestCase):
         _, received = self.rejoin(created, created["reconnect_token"], 1)
         self.assertIn("rejoin_failed", [e["name"] for e in received])
 
+    def test_modes_are_defined_by_server(self):
+        expected = {"livre": (None, 3, 10), "padrao": (60, 3, 10),
+                    "relampago": (40, 1, 10), "infinito": (60, 3, None)}
+        for mode, values in expected.items():
+            game = server.Game(mode)
+            self.assertEqual((game.timer_seconds, game.max_lives, game.target), values)
+        for invalid in ("hack", ["livre"], None):
+            self.assertEqual(server.Game.DEFAULT_MODE, "padrao")
+            client = server.socketio.test_client(server.app)
+            client.emit("create_room", {"mode": invalid, "lives": 99})
+            state = self.events(client, "room_state")[0]["args"][0]
+            self.assertEqual((state["mode"], state["max_lives"]), ("padrao", 3))
+            client.disconnect()
+
+    def test_infinite_mode_does_not_stop_at_ten(self):
+        game = server.Game("infinito")
+        game.correct_answers = 50
+        self.assertIsNone(game.is_game_over())
+        game.lives = 0
+        self.assertEqual(game.is_game_over(), "lose")
+
+    def test_shuffle_syncs_and_is_blocked_after_start(self):
+        created, _ = self.create_and_join()
+        game = server.rooms[created["room"]]["game"]
+        numbers = [e["number"] for e in game.elements]
+        self.client1.get_received()
+        for _ in range(20):
+            before = {e["word"] for e in game.elements}
+            self.client2.emit("shuffle_words")
+            one = self.events(self.client1, "room_state")[-1]["args"][0]
+            two = self.events(self.client2, "room_state")[-1]["args"][0]
+            self.assertEqual(one["elements"], two["elements"])
+            self.assertFalse(before & {e["word"] for e in game.elements})
+        self.assertEqual(numbers, [e["number"] for e in game.elements])
+        self.client1.emit("start_round")
+        words = [e["word"] for e in game.elements]
+        self.client1.emit("shuffle_words")
+        self.assertTrue(self.events(self.client1, "error_message"))
+        self.assertEqual(words, [e["word"] for e in game.elements])
+
 
 if __name__ == "__main__":
     unittest.main()

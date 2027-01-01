@@ -286,6 +286,15 @@
         .seo-content li + li { margin-top: 5px; }
         @media (max-width: 600px) { .seo-content { padding: 20px 16px; margin-top: 22px; } }
 
+        .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .mode { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 8px; color: var(--text-muted); font-family: var(--font-body); cursor: pointer; transition: var(--transition); }
+        .mode i { font-size: 1.2rem; }
+        .mode small { font-size: 0.75rem; line-height: 1.4; }
+        .mode[aria-checked="true"] { background: var(--gold-primary); border-color: var(--gold-light); color: #000; }
+        .mode:focus-visible, .shuffle:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 2px; }
+        .shuffle { display: block; margin: 10px 0 0 auto; width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--gold-border); background: var(--bg-card); color: var(--gold-primary); font-size: 1.1rem; cursor: pointer; }
+        .shuffle[hidden] { display: none; }
+
         .form-group {
             margin-bottom: 16px;
             width: 100%;
@@ -660,11 +669,15 @@
 
             <div class="form-group" data-view="criar">
                 <label>Modo de Jogo</label>
-                <select id="modeSelect" class="select-gold">
-                    <option value="normal">Normal (Sem tempo | 3 vidas)</option>
-                    <option value="hard">Difícil (1m 20s por rodada | 3 vidas)</option>
-                    <option value="hardcore">Hardcore (40s por rodada | 1 vida)</option>
-                </select>
+                <div class="modes" role="radiogroup" aria-label="Modo de jogo">
+                    {% for id, m in modes.items() %}
+                    <button type="button" class="mode" role="radio" data-mode="{{ id }}" aria-checked="{{ 'true' if id == default_mode else 'false' }}" onclick="selectMode(this)">
+                        <i class="fa-solid {{ m.icon }}"></i>
+                        <strong>{{ m.name }}</strong>
+                        <small>{{ m.timer_seconds ~ 's por rodada' if m.timer_seconds else 'Sem tempo' }}<br>{{ m.lives }} {{ 'vida' if m.lives == 1 else 'vidas' }}<br>{{ m.target ~ ' acertos' if m.target else 'Acertos infinitos' }}</small>
+                    </button>
+                    {% endfor %}
+                </div>
             </div>
 
             <button class="btn" data-view="criar" onclick="createRoom()">
@@ -730,6 +743,8 @@
                 <div id="elementsContainer" style="display: flex; flex-direction: column; gap: 8px;"></div>
             </div>
 
+            <button id="shuffleButton" class="shuffle" type="button" onclick="socket.emit('shuffle_words')" aria-label="Sortear novas palavras" title="Sortear novas palavras" hidden><i class="fa-solid fa-shuffle"></i></button>
+
             <div id="status" class="status-message">Aguardando início...</div>
         </div>
     </main>
@@ -742,10 +757,10 @@
             <li>Crie uma sala e compartilhe o código com outra pessoa.</li>
             <li>O jogador da vez recebe um número secreto entre 1 e 100 e envia uma palavra como pista.</li>
             <li>O parceiro usa a pista para escolher a posição correta na sequência.</li>
-            <li>A dupla precisa completar dez acertos para vencer, evitando perder todas as vidas.</li>
+            <li>A dupla precisa alcançar a meta de acertos do modo escolhido, evitando perder todas as vidas.</li>
         </ul>
         <h3>Escolha o desafio</h3>
-        <p>O modo Normal não tem limite de tempo e oferece três vidas. No modo Difícil, cada rodada tem 80 segundos e a dupla também começa com três vidas. No Hardcore, são 40 segundos por rodada e apenas uma vida.</p>
+        <p>{% for id, m in modes.items() %}{{ m.name }}: {{ m.timer_seconds ~ ' segundos por rodada' if m.timer_seconds else 'sem limite de tempo' }}, {{ m.lives }} {{ 'vida' if m.lives == 1 else 'vidas' }} e {{ m.target ~ ' acertos para vencer' if m.target else 'acertos infinitos' }}. {% endfor %}</p>
         <h3>Jogue em dupla</h3>
         <p>Intervalo é jogado diretamente no navegador, sem precisar instalar um aplicativo. Convide outra pessoa, compartilhe o código da sala e tentem sincronizar suas interpretações para completar a sequência.</p>
     </section>
@@ -774,7 +789,7 @@
             <h2 class="modal-title" style="color: var(--gold-light);">Como Jogar</h2>
             <div class="tutorial-content">
                 <h4><i class="fa-solid fa-bullseye"></i> Objetivo</h4>
-                <p>Juntos em dupla, encaixem 10 palavras em ordem numérica crescente de 1 a 100 para vencer a partida!</p>
+                <p>Juntos, encaixem as palavras em ordem crescente de 1 a 100. Na maioria dos modos, 10 acertos vencem a partida; no Infinito, façam o máximo que conseguirem.</p>
                 
                 <h4><i class="fa-solid fa-key"></i> Dando Pistas</h4>
                 <p>O jogador da vez vê um número secreto de 1 a 100 e deve enviar uma única palavra como pista que represente visualmente a magnitude desse número.</p>
@@ -860,8 +875,12 @@
             renderLobby();
         }
 
+        function selectMode(button) {
+            document.querySelectorAll(".mode").forEach(b => b.setAttribute("aria-checked", b === button));
+        }
+
         function createRoom() {
-            socket.emit("create_room", { mode: document.getElementById("modeSelect").value });
+            socket.emit("create_room", { mode: document.querySelector('.mode[aria-checked="true"]').dataset.mode });
         }
 
         function returnToLobby() {
@@ -939,7 +958,8 @@
 
             document.getElementById("playersInfo").textContent = "Conectados: " + state.players_connected + "/2";
             document.getElementById("phaseInfo").textContent = "Fase: " + state.phase;
-            document.getElementById("correctInfo").textContent = state.correct_answers + "/10";
+            document.getElementById("correctInfo").textContent = state.correct_answers + "/" + (state.target ?? "∞");
+            document.getElementById("shuffleButton").hidden = state.started || state.phase !== "waiting";
 
             // Atualização de Vidas HUD
             const heartsContainer = document.getElementById("lives-container");
@@ -1178,9 +1198,16 @@
         });
 
         function showResult(result) {
+            const { target, correct_answers: hits } = currentState;
+            const count = hits === 1 ? "1 acerto" : hits + " acertos";
+            if (target === null) {
+                showEndGameModal(true, "Vocês fizeram " + count + ".");
+                document.getElementById("modalTitle").textContent = "FIM DE JOGO";
+                return;
+            }
             showEndGameModal(result === "win", result === "win"
-                ? "Parabéns! Vocês sincronizaram perfeitamente e completaram os 10 acertos!"
-                : "As vidas se esgotaram. Mais sorte da próxima vez!");
+                ? "Parabéns! Vocês completaram os " + count + "!"
+                : "As vidas se esgotaram. Vocês fizeram " + count + ".");
         }
 
         socket.on("player_disconnected", data => {

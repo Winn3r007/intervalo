@@ -75,6 +75,7 @@ def public_game_state(room):
         "current_player": game.current_player,
         "phase": game.phase,
         "mode": game.mode,
+        "target": game.target,
         "started": len(game.used_numbers) > 3,
         "timer_seconds": timer_seconds,
         "players_connected": players_connected,
@@ -97,7 +98,7 @@ def player_number(room, sid):
 @app.route("/partida/<code>")
 @app.route("/resultado/<code>")
 def index(code=None):
-    return render_template("index.html")
+    return render_template("index.html", modes=Game.MODE_SETTINGS, default_mode=Game.DEFAULT_MODE)
 
 @app.route("/robots.txt")
 def robots():
@@ -187,9 +188,9 @@ def create_room(data=None):
         })
         return
 
-    mode = data.get("mode", "normal") if isinstance(data, dict) else "normal"
-    if mode not in Game.MODE_SETTINGS:
-        mode = "normal"
+    mode = data.get("mode") if isinstance(data, dict) else None
+    if not isinstance(mode, str) or mode not in Game.MODE_SETTINGS:
+        mode = Game.DEFAULT_MODE
 
     code = generate_room_code()
 
@@ -292,6 +293,21 @@ def join_existing_room(data):
         public_game_state(room),
         to=code
     )
+
+
+@socketio.on("shuffle_words")
+def shuffle_words():
+    room_code, room = get_room()
+
+    if room is None:
+        emit("error_message", {"message": "Você não está em uma sala."})
+        return
+
+    if not room["game"].shuffle_words():
+        emit("error_message", {"message": "A partida já começou."})
+        return
+
+    socketio.emit("room_state", public_game_state(room), to=room_code)
 
 
 @socketio.on("start_round")
